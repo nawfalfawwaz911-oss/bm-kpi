@@ -2,11 +2,12 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BM KPI">
-<script>var BM_BUILD='20261214004004';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];location.replace(location.pathname+'?v='+m[1]+location.hash)}}).catch(function(){})}catch(e){}})();</script>
+<script>var BM_BUILD='20261214010540';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluemortelle — KPI Tim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,6 +59,11 @@ main{flex:1;min-width:0;width:100%}
 .av.soft{box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.18)}
 .nav .nav-av{width:22px;height:22px;font-size:0;box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}
 .nav a.on .nav-av{box-shadow:0 0 0 2px var(--accent)}
+body.ro .cta,body.ro [data-new],body.ro .h-act .chip,body.ro #mSave,body.ro .note.empty{display:none}
+body.ro button.pill{pointer-events:none}body.ro button.pill::after{display:none}
+.ro-badge{display:none;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;white-space:nowrap}
+body.ro .ro-badge{display:inline-flex}
+.form :disabled{background:#f6f3f0;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
 .wrap{padding:24px 32px 40px}
 .sec-h{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
 .sec-h h2{font-size:18px;font-weight:600;color:var(--ink)}
@@ -266,7 +272,7 @@ button.pill::after{content:"▾";font-size:10px;margin-left:2px;opacity:.6}
   </aside>
   <main>
     <header class="top">
-      <h1 id="title">Dashboard</h1>
+      <h1 id="title">Dashboard</h1><span class="ro-badge" title="Link ini cuma buat lihat. Perubahan nggak bisa disimpan.">👁 Mode lihat</span>
       <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#797979" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Cari tugas, ID, atau klien…"></label>
       <button class="me" id="me" title="Ganti: kamu siapa?"><span class="av" id="meAv">N</span><span><b id="meName">Nawfal</b><small id="meRole">Co-founder</small></span></button>
     </header>
@@ -293,10 +299,15 @@ var C = null, crmMode = localStorage.getItem('bm_crm') || 'board', editLead = nu
 var D = null, view = (location.hash === '#crm' ? 'crm' : 'dash'), me = localStorage.getItem('bm_me') || 'Nawfal', filt = 'all', q = '';
 
 var API_URL = 'https://script.google.com/macros/s/AKfycbxI0eZOnQGHJMAn5AQ9q6LRsOJ7t83kA-jyaMHPnTDv7WEDp2CQ22aJ8isqAMwuPY9GSg/exec';
+// Editor link: ?k=<key> (key is remembered on this device). Viewer link: ?view (always read-only).
+var QS = new URLSearchParams(location.search), VIEW_ONLY = QS.has('view');
+if (QS.get('k') && !VIEW_ONLY) localStorage.setItem('bm_key', QS.get('k'));
+var KEY = VIEW_ONLY ? '' : (QS.get('k') || localStorage.getItem('bm_key') || ''), EDIT = !API_URL || (!!KEY && localStorage.getItem('bm_ok') === KEY);
+document.body.classList.toggle('ro', !EDIT);
 function api(fn, args, ok, fail) {
   var onFail = fail || function (e) { toast('Gagal: ' + (e && e.message || e)); load(); };
   if (API_URL) { // hosted outside Google: call the Apps Script JSON API
-    fetch(API_URL + '?api=' + fn + '&args=' + encodeURIComponent(JSON.stringify(args || [])), { credentials: 'omit', redirect: 'follow' })
+    fetch(API_URL + '?api=' + fn + '&args=' + encodeURIComponent(JSON.stringify(args || [])) + (KEY ? '&k=' + encodeURIComponent(KEY) : ''), { credentials: 'omit', redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (j.ok) ok(j.data); else onFail(new Error(j.error)); })
       .catch(onFail);
@@ -499,10 +510,12 @@ function openLead(row, stage) {
     '<label>SUMBER<select name="sumber">' + opt(SUMBER, e.sumber, 'Dari mana?') + '</select></label><span></span>' +
     '<label class="full">CATATAN<textarea name="catatan" maxlength="500" placeholder="Kebutuhan, budget, hasil call…">' + esc(e.catatan) + '</textarea></label></form>' +
     '<div class="act">' + (e.row ? '<button class="btn danger" data-del>Hapus</button>' : '') + '<button class="btn" data-close>Batal</button><button class="btn pri" data-save>' + (e.row ? 'Simpan' : 'Tambah ke CRM') + '</button></div>';
-  lb.style.display = 'grid'; if (!e.row) setTimeout(function () { lm.querySelector('[name=nama]').focus(); }, 50);
+  if (!EDIT) { lm.querySelectorAll('input,select,textarea').forEach(function (x) { x.disabled = true; }); lm.querySelectorAll('[data-save],[data-del]').forEach(function (x) { x.remove(); }); lm.querySelector('.m-head p').textContent = 'Mode lihat saja'; var c = lm.querySelector('.act [data-close]'); if (c) c.textContent = 'Tutup'; }
+  lb.style.display = 'grid'; if (!e.row && EDIT) setTimeout(function () { lm.querySelector('[name=nama]').focus(); }, 50);
 }
 var PEOPLE_ = ['Nawfal', 'Rexa'];
 function saveLeadForm() {
+  if (!EDIT) return;
   var fd = new FormData(document.getElementById('leadF')), o = {row: editLead.row, orig: editLead.nama};
   ['nama','status','pic','segmen','kota','nilai','followup','langkah','kontak','jabatan','wa','email','sumber','catatan'].forEach(function (k) { o[k] = String(fd.get(k) || '').trim(); });
   if (!o.nama) { toast('Nama bisnis wajib diisi'); lm.querySelector('[name=nama]').focus(); return; }
@@ -514,6 +527,7 @@ function saveLeadForm() {
   api('saveLead', [o], function (c) { C = c; render(); toast(o.nama + ' tersimpan ✓'); }, function (e) { toast('Gagal: ' + (e && e.message || e)); loadCrm(); });
 }
 function saveLeadStatus(row, status) {
+  if (!EDIT) return;
   var l = C.leads.filter(function (x) { return x.row === +row; })[0]; if (!l || l.status === status) return;
   var o = Object.assign({}, l, {orig: l.nama, status: status}); l.status = status; render(); toast('Menyimpan…');
   api('saveLead', [o], function (c) { C = c; render(); toast(l.nama + ' → ' + status + ' ✓'); }, function (e) { toast('Gagal: ' + (e && e.message || e)); loadCrm(); });
@@ -541,6 +555,8 @@ function render() {
   el.innerHTML = view === 'dash' ? renderDash() : renderPerson(view);
 }
 function load() { api('getData', [], function (d) { D = d; render(); }, function (e) { toast('Gagal memuat data: ' + (e && e.message || e)); }); loadCrm(); }
+function setEdit(v) { EDIT = v; document.body.classList.toggle('ro', !EDIT); render(); }
+if (API_URL && KEY) api('canEdit', [], function (ok) { if (ok) localStorage.setItem('bm_ok', KEY); else localStorage.removeItem('bm_ok'); setEdit(!!ok); if (!ok) toast('Kunci edit di link ini salah: mode lihat'); }, function () {});
 // events
 document.querySelector('.nav').addEventListener('click', function (e) { var a = e.target.closest('a[data-v]'); if (!a) return; e.preventDefault(); view = a.dataset.v; filt = 'all'; history.replaceState(null, '', view === 'crm' ? '#crm' : '#'); render(); window.scrollTo(0, 0); });
 document.getElementById('me').addEventListener('click', function () { me = me === 'Nawfal' ? 'Rexa' : 'Nawfal'; localStorage.setItem('bm_me', me); view = me; filt = 'all'; render(); toast('Mode: ' + me); });
@@ -551,10 +567,10 @@ document.addEventListener('click', function (e) {
   var g = e.target.closest('[data-go]'); if (g && !e.target.closest('.pill')) { view = g.dataset.go; filt = 'all'; render(); window.scrollTo(0, 0); return; }
   var n = e.target.closest('[data-note]'); if (n) { openNote(n.dataset.note); return; }
   var md = e.target.closest('[data-mode]'); if (md) { crmMode = md.dataset.mode; localStorage.setItem('bm_crm', crmMode); render(); return; }
-  var nw = e.target.closest('[data-new]'); if (nw) { openLead(0, nw.dataset.new); return; }
+  var nw = e.target.closest('[data-new]'); if (nw) { if (EDIT) openLead(0, nw.dataset.new); return; }
   if (e.target.closest('a')) return;
   var p = e.target.closest('button.pill');
-  if (p) {
+  if (p && EDIT) {
     popTarget = p; var cur = p.textContent, isLead = p.dataset.lead != null;
     pop.innerHTML = (isLead ? STAGES : ST).map(function (s) { return '<button data-set="' + s + '" class="' + (s === cur ? 'cur' : '') + '"><span class="pill ' + (isLead ? 'g-' + s : 's-' + sKey(s)) + '">' + s + '</span>' + (s === cur ? '<span style="margin-left:auto;color:#797979">✓</span>' : '') + '</button>'; }).join('');
     var r = p.getBoundingClientRect(); pop.style.display = 'block';
@@ -562,7 +578,7 @@ document.addEventListener('click', function (e) {
     pop.style.top = top + 'px'; pop.style.left = Math.min(r.left, innerWidth - 220) + 'px'; return;
   }
   var s = e.target.closest('[data-set]');
-  if (s && popTarget) {
+  if (s && popTarget && EDIT) {
     var val = s.dataset.set, t = popTarget; pop.style.display = 'none';
     if (val === t.textContent) return;
     if (t.dataset.lead != null) { saveLeadStatus(t.dataset.lead, val); return; }
@@ -579,11 +595,12 @@ var noteId = null, mb = document.getElementById('modalBg');
 function openNote(id) {
   var t = D.tasks.filter(function (x) { return x.id === id; })[0]; noteId = id;
   document.getElementById('mTitle').textContent = 'Catatan ' + id; document.getElementById('mSub').textContent = t.title;
-  document.getElementById('mText').value = t.catatan || ''; mb.style.display = 'grid'; document.getElementById('mText').focus();
+  document.getElementById('mText').value = t.catatan || ''; document.getElementById('mText').readOnly = !EDIT; document.getElementById('mCancel').textContent = EDIT ? 'Batal' : 'Tutup'; mb.style.display = 'grid'; if (EDIT) document.getElementById('mText').focus();
 }
 document.getElementById('mCancel').onclick = function () { mb.style.display = 'none'; };
 mb.addEventListener('click', function (e) { if (e.target === mb) mb.style.display = 'none'; });
 document.getElementById('mSave').onclick = function () {
+  if (!EDIT) return;
   var v = document.getElementById('mText').value.trim(); mb.style.display = 'none';
   D.tasks.forEach(function (x) { if (x.id === noteId) x.catatan = v; }); render(); toast('Menyimpan…');
   api('setNote', [noteId, v], function (d) { D = d; render(); toast('Catatan ' + noteId + ' tersimpan ✓'); });
