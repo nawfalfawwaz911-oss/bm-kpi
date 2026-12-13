@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BM KPI">
-<script>var BM_BUILD='20261214010540';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
+<script>var BM_BUILD='20261214010730';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluemortelle — KPI Tim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,7 +60,7 @@ main{flex:1;min-width:0;width:100%}
 .nav .nav-av{width:22px;height:22px;font-size:0;box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}
 .nav a.on .nav-av{box-shadow:0 0 0 2px var(--accent)}
 body.ro .cta,body.ro [data-new],body.ro .h-act .chip,body.ro #mSave,body.ro .note.empty{display:none}
-body.ro button.pill{pointer-events:none}body.ro button.pill::after{display:none}
+body.ro .hint{display:none}.hint-ro{display:none}body.ro .hint-ro{display:inline}body.ro button.pill{pointer-events:none}body.ro button.pill::after{display:none}
 .ro-badge{display:none;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;white-space:nowrap}
 body.ro .ro-badge{display:inline-flex}
 .form :disabled{background:#f6f3f0;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
@@ -389,7 +389,7 @@ function renderDash() {
   var wk = T.filter(function (t) { return t.status !== 'Selesai' && t.deadline && days(D.today, t.deadline) <= 7; }).filter(matches)
     .filter(function (t) { return filt === 'all' || filt === 'late' ? passFilter(t) : t.pic === filt; })
     .sort(function (a, b) { return a.deadline < b.deadline ? -1 : a.deadline > b.deadline ? 1 : a.id < b.id ? -1 : 1; });
-  h += '<div class="grid2"><div class="card pad"><div class="card-h"><div><h3>Minggu ini</h3><p>Deadline 7 hari ke depan + yang telat. Klik status buat ganti.</p></div>' +
+  h += '<div class="grid2"><div class="card pad"><div class="card-h"><div><h3>Minggu ini</h3><p>Deadline 7 hari ke depan + yang telat.<span class="hint"> Klik status buat ganti.</span></p></div>' +
     filters([['all', 'Semua'], ['Nawfal', 'Nawfal'], ['Rexa', 'Rexa'], ['late', 'Telat']]) + '</div>' +
     '<div class="tbl-wrap dash"><table><thead><tr><th>ID</th><th>Tugas</th><th>PIC</th><th>Deadline</th><th>Status</th><th>Sisa waktu</th></tr></thead><tbody>' +
     (wk.length ? wk.slice(0, 8).map(function (t) { return taskRow(t, true); }).join('') + (wk.length > 8 ? '<tr class="empty-row"><td colspan="6" style="padding:14px">+ ' + (wk.length - 8) + ' tugas lagi minggu ini · buka Tugas Nawfal / Rexa</td></tr>' : '') : '<tr class="empty-row"><td colspan="6">🎉 Nggak ada deadline dalam 7 hari ke depan</td></tr>') + '</tbody></table></div></div>' +
@@ -419,7 +419,7 @@ function renderPerson(p) {
     '<div class="stat"><span>🟡 Sedang</span><b style="color:var(--prog)">' + s + '</b></div><div class="stat"><span>🔴 Telat</span><b style="color:' + (late ? 'var(--late)' : 'var(--ink)') + '">' + late + '</b></div></div>';
   var rows = '', wk = null, shown = L.filter(matches).filter(passFilter);
   shown.forEach(function (t) { if (t.week !== wk) { wk = t.week; rows += '<tr class="wk"><td colspan="7">' + esc(wk.replace(/\s{2,}/g, ' ')) + '</td></tr>'; } rows += taskRow(t, false); });
-  h += '<div class="card pad"><div class="card-h"><div><h3>Semua tugas ' + p + '</h3><p>Klik status buat ganti · klik catatan buat nulis. Langsung kesimpan ke Google Sheet.</p></div>' +
+  h += '<div class="card pad"><div class="card-h"><div><h3>Semua tugas ' + p + '</h3><p><span class="hint">Klik status buat ganti · klik catatan buat nulis. Langsung kesimpan ke Google Sheet.</span></p></div>' +
     filters([['all', 'Semua (' + L.length + ')'], ['Belum Mulai', 'Belum (' + b + ')'], ['Sedang Dikerjakan', 'Sedang (' + s + ')'], ['Selesai', 'Selesai (' + d + ')'], ['late', 'Telat (' + late + ')']]) + '</div>' +
     '<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Tugas</th><th>Deadline</th><th>Status</th><th>Sisa waktu</th><th>Nunggu dari</th><th>Catatan</th></tr></thead><tbody>' +
     (rows || '<tr class="empty-row"><td colspan="7">Nggak ada tugas di filter ini</td></tr>') + '</tbody></table></div></div>';
@@ -466,7 +466,7 @@ function renderCrm() {
   if (due.length) h += '<div class="card pad" style="margin-bottom:20px"><div class="card-h"><div><h3>⏰ Follow-up hari ini & yang telat</h3><p>Hubungi mereka dulu sebelum yang lain.</p></div><span class="chip">' + due.length + ' klien</span></div>' +
     due.map(function (l) { return '<div class="fu" data-open="' + l.row + '"><div class="tx"><b>' + esc(l.nama) + '</b><small>' + esc(l.langkah || 'Belum ada langkah berikutnya') + '</small></div>' + fuLeft(l) + waBtn(l) + picAv(l.pic) + stagePill(l) + '</div>'; }).join('') + '</div>';
   var shown = L.filter(lmatch);
-  h += '<div class="card pad"><div class="card-h"><div><h3>Semua calon klien</h3><p>Klik kartu buat lihat / edit · klik status buat pindah tahap. Langsung kesimpan ke Sheet CRM.</p></div>' +
+  h += '<div class="card pad"><div class="card-h"><div><h3>Semua calon klien</h3><p><span class="hint">Klik kartu buat lihat / edit · klik status buat pindah tahap. Langsung kesimpan ke Sheet CRM.</span><span class="hint-ro">Klik kartu buat lihat detail.</span></p></div>' +
     '<div class="seg"><button data-mode="board" class="' + (crmMode === 'board' ? 'on' : '') + '">Papan</button><button data-mode="list" class="' + (crmMode === 'list' ? 'on' : '') + '">Tabel</button></div></div>';
   if (!L.length) {
     h += '<div class="empty"><div class="big">📇</div><h3>Belum ada calon klien</h3><p>Mulai dari bisnis yang paling mungkin butuh website atau aplikasi. Target sprint: 50 calon klien sampai 10 Jan 2027.</p><button class="btn pri" data-new="Lead">+ Tambah calon klien pertama</button></div></div>';
