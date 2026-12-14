@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BM KPI">
-<script>var BM_BUILD='20261214231534';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
+<script>var BM_BUILD='20261214231829';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluemortelle — KPI Tim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -638,7 +638,7 @@ function render() {
   document.getElementById('title').textContent = view === 'dash' ? 'Dashboard' : view === 'crm' ? 'CRM Calon Klien' : view === 'peng' ? 'Pengadaan' : 'Tugas ' + view;
   document.getElementById('meAv').textContent = me[0]; document.getElementById('meAv').className = 'av ' + me[0];
   document.getElementById('meName').textContent = me; document.getElementById('meRole').textContent = ROLE[me][0];
-  if (API_URL && !VIEW_ONLY && !WHO_ME) { document.getElementById('meAv').textContent = '🔑'; document.getElementById('meName').textContent = 'Masuk'; document.getElementById('meRole').textContent = 'Pilih nama + PIN'; }
+  if (API_URL && !VIEW_ONLY && !(WHO_ME || (EDIT && localStorage.getItem('bm_who')))) { document.getElementById('meAv').textContent = '🔑'; document.getElementById('meName').textContent = 'Masuk'; document.getElementById('meRole').textContent = 'Pilih nama + PIN'; }
   var el = document.getElementById('view');
   if (view === 'peng') { el.innerHTML = P ? renderPeng() : '<div class="loading"><div><div class="spin"></div>Memuat Pengadaan…</div></div>'; return; }
   if (view === 'crm') { if (C) el.innerHTML = renderCrm(); else el.innerHTML = '<div class="loading"><div><div class="spin"></div>Memuat CRM…</div></div>'; return; }
