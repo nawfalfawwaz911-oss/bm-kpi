@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BM KPI">
-<script>var BM_BUILD='20261214231829';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
+<script>var BM_BUILD='20261214232756';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluemortelle — KPI Tim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -841,7 +841,10 @@ function openLogin() {
     toast('Masuk…');
     api('login', [loginWho, pin], function (d) {
       localStorage.setItem('bm_key', d.key); localStorage.setItem('bm_ok', d.key); localStorage.setItem('bm_who', d.who); localStorage.setItem('bm_me', d.who);
-      location.replace(location.pathname + location.hash);
+      // apply in place (a same-URL location.replace with only a #hash does not reload the page)
+      KEY = d.key; WHO_ME = d.who; me = d.who; pb.style.display = 'none';
+      if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+      setEdit(true); pengBadge(); load(); toast('Masuk sebagai ' + d.who + ' ✓');
     }, function (e) { toast(String(e && e.message || e)); f.pin.value = ''; f.pin.focus(); });
   };
 }
