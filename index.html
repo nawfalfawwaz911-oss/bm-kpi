@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BM KPI">
-<script>var BM_BUILD='20261214230024';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
+<script>var BM_BUILD='20261214231534';(function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BM_BUILD='(\d+)'/);if(m&&m[1]!==BM_BUILD&&sessionStorage.bmUp!==m[1]){sessionStorage.bmUp=m[1];var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}).catch(function(){})}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluemortelle — KPI Tim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -388,8 +388,10 @@ var D = null, view = (location.hash === '#crm' ? 'crm' : location.hash === '#pen
 var API_URL = 'https://script.google.com/macros/s/AKfycbxI0eZOnQGHJMAn5AQ9q6LRsOJ7t83kA-jyaMHPnTDv7WEDp2CQ22aJ8isqAMwuPY9GSg/exec';
 // Editor link: ?k=<key> (key is remembered on this device). Viewer link: ?view (always read-only).
 var QS = new URLSearchParams(location.search), VIEW_ONLY = QS.has('view');
-if (QS.get('k') && !VIEW_ONLY) localStorage.setItem('bm_key', QS.get('k'));
-var KEY = VIEW_ONLY ? '' : (QS.get('k') || localStorage.getItem('bm_key') || ''), EDIT = !API_URL || (!!KEY && localStorage.getItem('bm_ok') === KEY);
+// A PIN login on this device wins over any ?k= link, so opening an old link never logs you out.
+var URLK = VIEW_ONLY ? '' : (QS.get('k') || ''), STK = localStorage.getItem('bm_key') || '', PERSONAL = !!(STK && localStorage.getItem('bm_who'));
+if (URLK && !PERSONAL) localStorage.setItem('bm_key', URLK);
+var KEY = VIEW_ONLY ? '' : (PERSONAL ? STK : (URLK || STK)), EDIT = !API_URL || (!!KEY && localStorage.getItem('bm_ok') === KEY);
 document.body.classList.toggle('ro', !EDIT);
 function api(fn, args, ok, fail) {
   var onFail = fail || function (e) { toast('Gagal: ' + (e && e.message || e)); load(); };
@@ -636,6 +638,7 @@ function render() {
   document.getElementById('title').textContent = view === 'dash' ? 'Dashboard' : view === 'crm' ? 'CRM Calon Klien' : view === 'peng' ? 'Pengadaan' : 'Tugas ' + view;
   document.getElementById('meAv').textContent = me[0]; document.getElementById('meAv').className = 'av ' + me[0];
   document.getElementById('meName').textContent = me; document.getElementById('meRole').textContent = ROLE[me][0];
+  if (API_URL && !VIEW_ONLY && !WHO_ME) { document.getElementById('meAv').textContent = '🔑'; document.getElementById('meName').textContent = 'Masuk'; document.getElementById('meRole').textContent = 'Pilih nama + PIN'; }
   var el = document.getElementById('view');
   if (view === 'peng') { el.innerHTML = P ? renderPeng() : '<div class="loading"><div><div class="spin"></div>Memuat Pengadaan…</div></div>'; return; }
   if (view === 'crm') { if (C) el.innerHTML = renderCrm(); else el.innerHTML = '<div class="loading"><div><div class="spin"></div>Memuat CRM…</div></div>'; return; }
@@ -644,10 +647,10 @@ function render() {
 }
 function load() { api('getData', [], function (d) { D = d; render(); }, function (e) { toast('Gagal memuat data: ' + (e && e.message || e)); }); loadCrm(); loadPeng(); }
 function setEdit(v) { EDIT = v; document.body.classList.toggle('ro', !EDIT); render(); }
-if (API_URL && KEY) api('canEdit', [], function (ok) { WHO_ME = ok && ok.who || ''; localStorage.setItem('bm_who', WHO_ME); if (WHO_ME) { me = WHO_ME; localStorage.setItem('bm_me', me); } pengBadge(); if (ok) localStorage.setItem('bm_ok', KEY); else localStorage.removeItem('bm_ok'); setEdit(!!ok); if (!ok) toast('Kunci edit di link ini salah: mode lihat'); }, function () {});
+if (API_URL && KEY) api('canEdit', [], function (ok) { WHO_ME = ok && ok.who || ''; localStorage.setItem('bm_who', WHO_ME); if (WHO_ME) { me = WHO_ME; localStorage.setItem('bm_me', me); } pengBadge(); if (ok) localStorage.setItem('bm_ok', KEY); else { localStorage.removeItem('bm_ok'); localStorage.removeItem('bm_who'); localStorage.removeItem('bm_key'); } setEdit(!!ok); if (!ok) toast('Kunci edit di link ini salah: mode lihat'); }, function () {});
 // events
 document.querySelector('.nav').addEventListener('click', function (e) { var a = e.target.closest('a[data-v]'); if (!a) return; e.preventDefault(); view = a.dataset.v; filt = 'all'; history.replaceState(null, '', view === 'crm' ? '#crm' : view === 'peng' ? '#pengadaan' : '#'); render(); window.scrollTo(0, 0); });
-document.getElementById('me').addEventListener('click', function () { if (WHO_ME) { view = WHO_ME; filt = 'all'; render(); return; } me = me === 'Nawfal' ? 'Rexa' : 'Nawfal'; localStorage.setItem('bm_me', me); view = me; filt = 'all'; render(); toast('Mode: ' + me); });
+document.getElementById('me').addEventListener('click', function () { if (WHO_ME) { view = WHO_ME; filt = 'all'; render(); return; } if (API_URL && !VIEW_ONLY) { openLogin(); return; } me = me === 'Nawfal' ? 'Rexa' : 'Nawfal'; localStorage.setItem('bm_me', me); view = me; filt = 'all'; render(); toast('Mode: ' + me); });
 document.getElementById('q').addEventListener('input', function (e) { q = e.target.value.toLowerCase().trim(); if (view === 'dash' && q) { view = me; } render(); });
 var pop = document.getElementById('pop'), popTarget = null;
 document.addEventListener('click', function (e) {
@@ -739,7 +742,7 @@ function renderPeng() {
   var subsMonthly = subs.reduce(function (a, i) { return a + (i.jenis === 'Langganan tahunan' ? i.total / 12 : i.total); }, 0);
   var h = '<div class="pg-bar"><div class="month"><button data-pm="-1" title="Bulan sebelumnya">‹</button><b>' + monthName(pMonth) + '</b><button data-pm="1" title="Bulan berikutnya">›</button></div><span class="sp"></span>' +
     '<button class="btn ghost" data-pdf>⬇︎ Export PDF</button>' + (canAct() ? '<button class="btn lav" data-pnew>+ Ajukan</button>' : '') + '</div>';
-  if (EDIT && !WHO_ME) h += '<div class="pg-note">🔑 Lo buka pakai link bersama. Buat <b>mengajukan</b> atau <b>menyetujui</b> pengadaan, buka pakai link pribadi lo (Nawfal / Rexa), biar sistem tahu siapa yang menyetujui.</div>';
+  if (API_URL && !VIEW_ONLY && !WHO_ME) h += '<div class="pg-note">🔑 Buat <b>mengajukan</b> atau <b>menyetujui</b>, masuk dulu: pilih nama + PIN, cukup sekali di HP / browser ini. <button class="btn lav" data-login style="margin-left:6px;padding:6px 14px">Masuk</button></div>';
   var nm = needMe();
   if (nm.length) h += '<div class="card pad need"><div class="card-h"><div><h3>⏳ Nunggu persetujuan lo</h3><p>' + nm.length + ' pengajuan dari ' + partner(WHO_ME) + ' · ' + rpN(sumT(nm)) + '</p></div></div>' +
     nm.map(function (i) { return '<div class="need-row"><span class="ic">' + (PKAT_EM[i.kategori] || '📦') + '</span><div class="tx"><b>' + esc(i.barang) + '</b><small>' + i.id + ' · ' + esc(i.kategori) + ' · ' + (i.butuh ? 'butuh ' + fmt(i.butuh) : 'tanpa tenggat') + (i.prioritas === 'Mendesak' ? ' · 🔥 Mendesak' : '') + '</small></div><span class="rp">' + rpN(i.total) + '</span><button class="yes" data-pyes="' + i.id + '">✓ Setujui</button><button class="no" data-pno="' + i.id + '">Tolak</button></div>'; }).join('') + '</div>';
@@ -823,6 +826,25 @@ function openPeng(id) {
     if (!i) setTimeout(function () { f.barang.focus(); }, 50);
   }
 }
+// Login: one link for everyone; name + PIN once per device → the server hands back that person's key, kept on this device.
+var loginWho = 'Nawfal';
+function openLogin() {
+  pm.innerHTML = '<div class="m-head"><h3>🔑 Masuk</h3><button class="x" data-pclose>×</button></div><p>Cukup sekali di HP / browser ini. Habis itu langsung bisa edit, mengajukan, dan menyetujui.</p>' +
+    '<form class="form" id="lForm"><div style="grid-column:1/-1"><div class="seg"><button type="button" data-lw="Nawfal"' + (loginWho === 'Nawfal' ? ' class="on"' : '') + '>Nawfal</button><button type="button" data-lw="Rexa"' + (loginWho === 'Rexa' ? ' class="on"' : '') + '>Rexa</button></div></div>' +
+    '<label style="grid-column:1/-1">PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="6 angka"></label>' +
+    '<div class="act" style="grid-column:1/-1"><button type="button" class="btn" data-pclose>Batal</button><button class="btn lav" type="submit">Masuk</button></div></form>';
+  pb.style.display = 'grid';
+  var f = document.getElementById('lForm'); setTimeout(function () { f.pin.focus(); }, 50);
+  f.onsubmit = function (ev) {
+    ev.preventDefault(); var pin = String(f.pin.value || '').trim();
+    if (!/^[0-9]{6}$/.test(pin)) { toast('PIN 6 angka'); return; }
+    toast('Masuk…');
+    api('login', [loginWho, pin], function (d) {
+      localStorage.setItem('bm_key', d.key); localStorage.setItem('bm_ok', d.key); localStorage.setItem('bm_who', d.who); localStorage.setItem('bm_me', d.who);
+      location.replace(location.pathname + location.hash);
+    }, function (e) { toast(String(e && e.message || e)); f.pin.value = ''; f.pin.focus(); });
+  };
+}
 function openBudget() {
   pm.innerHTML = '<div class="m-head"><h3>💰 Anggaran bulanan</h3><button class="x" data-pclose>×</button></div><p>Batas belanja pengadaan per bulan. Isi 0 kalau nggak mau pakai batas.</p>' +
     '<form class="form" id="bForm"><label class="full">Anggaran per bulan (Rp)<input name="b" type="number" min="0" step="100000" inputmode="numeric" value="' + (P.budget || '') + '" placeholder="Mis. 10000000"></label>' +
@@ -892,6 +914,8 @@ document.addEventListener('click', function (e) {
   var t;
   if ((t = e.target.closest('[data-pm]'))) { pMonth = shiftMonth(pMonth, +t.dataset.pm); render(); return; }
   if ((t = e.target.closest('[data-pf]'))) { pFilt = t.dataset.pf; render(); return; }
+  if (e.target.closest('[data-login]')) { openLogin(); return; }
+  if ((t = e.target.closest('[data-lw]'))) { loginWho = t.dataset.lw; document.querySelectorAll('[data-lw]').forEach(function (b) { b.classList.toggle('on', b === t); }); var lp = document.querySelector('#lForm [name=pin]'); if (lp) lp.focus(); return; }
   if (e.target.closest('[data-pnew]')) { if (canAct()) openPeng(''); return; }
   if (e.target.closest('[data-pdf]')) { exportPdf(); return; }
   if (e.target.closest('[data-pbudget]')) { if (canAct()) openBudget(); return; }
